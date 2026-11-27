@@ -30,8 +30,8 @@ export function About() {
 
       <section aria-label="Signal, insight, decision, outcome" className="grid grid-cols-4 gap-0">
         {flow.map(([t, d], i) => (
-          <div key={t} className={`relative p-5 ${i === 2 ? 'bg-ink text-paper' : 'border-y-2 border-l-2 border-ink bg-paper last:border-r-2'}`}>
-            <div className={`text-sm font-bold ${i === 2 ? 'text-mist' : 'text-steel'}`}>{i + 1}</div>
+          <div key={t} className="relative border-y-4 border-l-4 border-slate-800 bg-white p-4 last:border-r-4">
+            <div className="text-sm font-bold text-slate-500">{i + 1}</div>
             <h2 className="text-2xl font-bold">{t}{i < 3 && <span aria-hidden className="absolute -right-4 top-1/3 z-10 text-3xl">▶</span>}</h2>
             <p className="mt-1 text-base">{d}</p>
           </div>
@@ -41,8 +41,8 @@ export function About() {
       <section>
         <h2 className="text-2xl font-bold">APIs and what is simulated</h2>
         <table className="mt-2 w-full border-collapse bg-white text-base">
-          <thead><tr className="border-b-2 border-ink text-left"><th className="p-2">API</th><th className="p-2">Status</th><th className="p-2">Use</th></tr></thead>
-          <tbody>{apis.map(([n, s, u]) => <tr key={n} className="border-b border-rule"><td className="p-2 font-bold">{n}</td><td className="p-2">{s === 'NOT USED' ? <span className="inline-block border border-ink px-1.5 text-[11px] font-bold line-through">Not used</span> : <SourceBadge source={s ?? 'SIMULATED'} />}</td><td className="p-2">{u}</td></tr>)}</tbody>
+          <thead><tr className="border-b-2 border-slate-800 text-left"><th className="p-2">API</th><th className="p-2">Status</th><th className="p-2">Use</th></tr></thead>
+          <tbody>{apis.map(([n, s, u]) => <tr key={n} className="border-b border-slate-300"><td className="p-2 font-semibold">{n}</td><td className="p-2">{s === 'NOT USED' ? <span className="font-bold">NOT USED</span> : <SourceBadge source={s ?? 'SIMULATED'} />}</td><td className="p-2">{u}</td></tr>)}</tbody>
         </table>
         <p className="mt-2 text-base">All people, addresses and phone numbers are synthetic. The mock network runs as a separate server, so going live is a configuration change (base URL + credentials), not a code change.</p>
       </section>

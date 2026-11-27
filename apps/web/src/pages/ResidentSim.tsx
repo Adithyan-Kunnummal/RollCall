@@ -5,12 +5,7 @@ import { SourceBadge } from '../components/ui';
 
 interface Inbox { personId: string; name: string; phone: string; trustedContact: string | null; messages: { id: string; channel: string; body: string; status: string; attempt: number; at: string }[]; replies: { id: string; raw: string; parsed: string; at: string }[] }
 
-const QUICK: [string, string][] = [
-  ["SAFE – I've left", 'border border-ink bg-paper text-ink hover:bg-wash'],
-  ['SAFE – staying, OK', 'border border-ink bg-paper text-ink hover:bg-wash'],
-  ['HELP', 'border border-ink bg-ink text-paper hover:bg-graphite'],
-];
-const channelName = (c: string, contact: string | null) => (c === 'CALL' ? 'Automated call' : c === 'TRUSTED_CONTACT_SMS' ? `Text to trusted contact${contact ? ` (${contact})` : ''}` : 'Text message');
+const QUICK = [['SAFE – I\'ve left', 'bg-green-700'], ['SAFE – staying, OK', 'bg-blue-700'], ['HELP', 'bg-red-700']] as const;
 
 /** Each synthetic resident's simulated phone. The presenter taps replies live. */
 export function ResidentSim() {
@@ -26,19 +21,16 @@ export function ResidentSim() {
     .sort((a, b) => (b.messages.at(-1)?.at ?? '').localeCompare(a.messages.at(-1)?.at ?? ''));
 
   return (
-    <div className="px-6 py-5">
-      <div className="mb-5 flex flex-wrap items-end gap-4 border-b border-rule pb-4">
-        <div>
-          <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight">Resident simulator <SourceBadge source={q.data?.source ?? 'SIMULATED'} /></h1>
-          <p className="mt-1 text-steel">Each card is a synthetic resident's phone. Tap a reply to send it to RollCall as that resident.</p>
-        </div>
-        <label className="ml-auto flex items-center gap-2 text-sm">Show
-          <select className="h-8 rounded-sm border border-steel bg-paper px-2" value={filter} onChange={(e) => setFilter(e.target.value as 'messaged' | 'all')}><option value="messaged">Residents with messages</option><option value="all">Everyone</option></select>
-        </label>
+    <div className="p-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">Resident Simulator</h1>
+        <SourceBadge source={q.data?.source ?? 'SIMULATED'} />
+        <p className="text-slate-700">Simulated phone inboxes of the synthetic residents. Tap a reply to send it back to RollCall.</p>
+        <label className="ml-auto flex items-center gap-1 text-sm">Show <select className="rounded border border-slate-400 px-1" value={filter} onChange={(e) => setFilter(e.target.value as 'messaged' | 'all')}><option value="messaged">residents with messages</option><option value="all">everyone</option></select></label>
       </div>
-      {err && <p role="alert" className="mb-3 border-l-4 border-ink bg-paper p-2 font-bold">{err}</p>}
-      {!q.data?.eventId && <p className="text-steel">Nothing here yet. Messages appear once a warning is declared and outreach starts.</p>}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-4">
+      {err && <p role="alert" className="mb-2 rounded bg-red-50 p-2 text-red-900">{err}</p>}
+      {!q.data?.eventId && <p className="text-slate-700">No event yet — messages appear here once outreach starts.</p>}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
         {inboxes.map((i) => <Phone key={i.personId} inbox={i} onReply={(raw) => send(i.personId, raw)} canReply={!!q.data?.eventId} />)}
       </div>
     </div>
@@ -49,25 +41,25 @@ function Phone({ inbox, onReply, canReply }: { inbox: Inbox; onReply: (raw: stri
   const [text, setText] = useState('');
   const thread = [...inbox.messages.map((m) => ({ ...m, dir: 'in' as const })), ...inbox.replies.map((r) => ({ ...r, dir: 'out' as const }))].sort((a, b) => a.at.localeCompare(b.at));
   return (
-    <article className="flex flex-col overflow-hidden rounded-[18px] border-[3px] border-ink bg-wash" aria-label={`Phone of ${inbox.name}`}>
-      <header className="flex items-baseline justify-between bg-ink px-4 py-2 text-paper"><b>{inbox.name}</b><span className="text-xs tabular-nums text-mist">{inbox.phone}</span></header>
-      <div className="max-h-72 min-h-24 flex-1 space-y-2 overflow-y-auto p-3 text-sm">
-        {thread.length === 0 && <p className="text-steel">No messages.</p>}
+    <article className="flex flex-col rounded-2xl border-4 border-slate-800 bg-slate-50" aria-label={`Phone of ${inbox.name}`}>
+      <header className="rounded-t-xl bg-slate-800 px-3 py-1.5 text-white"><b>{inbox.name}</b> <span className="text-xs text-slate-300">{inbox.phone}</span></header>
+      <div className="max-h-72 min-h-24 flex-1 space-y-1.5 overflow-y-auto p-2 text-sm">
+        {thread.length === 0 && <p className="text-slate-500">No messages</p>}
         {thread.map((m) => m.dir === 'in' ? (
-          <div key={m.id} className="mr-8 rounded-[10px] rounded-tl-sm border border-rule bg-paper p-2.5">
-            <div className="mb-1 text-[11px] text-steel">{channelName(m.channel, inbox.trustedContact)}, attempt {m.attempt}, {hhmmss(m.at)}</div>
+          <div key={m.id} className="mr-6 rounded-lg bg-white p-2 shadow-sm">
+            <div className="text-[11px] text-slate-500">{m.channel === 'CALL' ? '📞 Automated call' : m.channel === 'TRUSTED_CONTACT_SMS' ? `✉️ To trusted contact (${inbox.trustedContact})` : '✉️ SMS'} · attempt {m.attempt} · {hhmmss(m.at)} · {m.status}</div>
             {m.body}
           </div>
         ) : (
-          <div key={m.id} className="ml-12 rounded-[10px] rounded-tr-sm bg-ink p-2.5 text-paper"><div className="mb-1 text-[11px] text-mist">{hhmmss(m.at)}, read as {m.parsed.replace('_', ' ').toLowerCase()}</div>{m.raw}</div>
+          <div key={m.id} className="ml-10 rounded-lg bg-blue-700 p-2 text-white"><div className="text-[11px] text-blue-100">{hhmmss(m.at)} · read as {m.parsed}</div>{m.raw}</div>
         ))}
       </div>
       {canReply && (
-        <footer className="space-y-2 border-t border-rule bg-paper p-3">
-          <div className="flex flex-wrap gap-1.5">{QUICK.map(([label, cls]) => <button key={label} onClick={() => onReply(label)} className={`h-8 rounded-full px-3 text-sm font-bold ${cls}`}>{label}</button>)}</div>
-          <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onReply(text.trim()); setText(''); } }}>
-            <input aria-label={`Free-text reply from ${inbox.name}`} className="h-8 min-w-0 flex-1 rounded-sm border border-steel px-2 text-sm" placeholder="Type a reply" value={text} onChange={(e) => setText(e.target.value)} />
-            <button className="h-8 rounded-sm border border-ink px-3 text-sm font-bold hover:bg-wash">Send</button>
+        <footer className="space-y-1.5 border-t border-slate-300 p-2">
+          <div className="flex flex-wrap gap-1">{QUICK.map(([label, cls]) => <button key={label} onClick={() => onReply(label)} className={`rounded-full px-3 py-1 text-sm font-bold text-white ${cls}`}>{label}</button>)}</div>
+          <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onReply(text.trim()); setText(''); } }}>
+            <input aria-label={`Free-text reply from ${inbox.name}`} className="min-w-0 flex-1 rounded border border-slate-400 px-2 py-1 text-sm" placeholder="Type a reply…" value={text} onChange={(e) => setText(e.target.value)} />
+            <button className="rounded border border-slate-500 px-2 text-sm font-semibold">Send</button>
           </form>
         </footer>
       )}

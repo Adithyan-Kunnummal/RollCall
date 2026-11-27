@@ -2,70 +2,45 @@ import type { ReactNode } from 'react';
 import type { Badge, ListRow, Status, Tier } from '../types';
 
 export const TIERS: Tier[] = ['Act now', 'Next', 'Watch', 'Low', 'Resolved'];
-
-/** Map marker styling per tier: fill weight + size + stroke style (monochrome). */
-export const tierMarker: Record<Tier, { fill: string; stroke: string; radius: number; dash?: string }> = {
-  'Act now': { fill: '#000000', stroke: '#ffffff', radius: 9 },
-  Next: { fill: '#525252', stroke: '#ffffff', radius: 8 },
-  Watch: { fill: '#a3a3a3', stroke: '#000000', radius: 7 },
-  Low: { fill: '#ffffff', stroke: '#000000', radius: 6 },
-  Resolved: { fill: '#ffffff', stroke: '#737373', radius: 6, dash: '2 2' },
-};
-
-/** Tier chip + section bar: inversion for urgency, outline for calm. */
-const tierChip: Record<Tier, string> = {
-  'Act now': 'bg-ink text-paper border-ink',
-  Next: 'bg-steel text-paper border-steel',
-  Watch: 'bg-rule text-ink border-mist',
-  Low: 'bg-paper text-ink border-ink',
-  Resolved: 'bg-paper text-steel border-mist border-dashed',
-};
-export const tierBar: Record<Tier, string> = {
-  'Act now': 'bg-ink text-paper',
-  Next: 'bg-steel text-paper',
-  Watch: 'bg-rule text-ink',
-  Low: 'bg-paper text-ink border-y border-ink',
-  Resolved: 'bg-wash text-steel border-y border-dashed border-mist',
-};
+export const tierColor: Record<Tier, string> = { 'Act now': '#b91c1c', Next: '#c2410c', Watch: '#a16207', Low: '#475569', Resolved: '#15803d' };
+const tierBg: Record<Tier, string> = { 'Act now': 'bg-red-50 border-red-700', Next: 'bg-orange-50 border-orange-700', Watch: 'bg-amber-50 border-amber-700', Low: 'bg-slate-50 border-slate-500', Resolved: 'bg-green-50 border-green-700' };
 
 export const statusLabel: Record<Status, string> = {
   CLEARED: 'Cleared', NEEDS_HELP: 'Needs help', CONFIRMED_LEFT: 'Confirmed left', SAFE_STAYING: 'Safe, staying',
-  DEVICE_SILENT_NO_OUTAGE: 'Device silent, no outage', IN_ZONE_UNREACHABLE_OUTAGE: 'Unreachable: outage', IN_ZONE_NO_RESPONSE: 'In zone, no response',
-  IN_ZONE_CONTACTING: 'In zone, contacting', LIKELY_LEFT: 'Likely left, unconfirmed', UNKNOWN: 'Unknown', PENDING: 'Checking',
+  DEVICE_SILENT_NO_OUTAGE: 'Device silent – no outage', IN_ZONE_UNREACHABLE_OUTAGE: 'Unreachable – outage', IN_ZONE_NO_RESPONSE: 'In zone – no response',
+  IN_ZONE_CONTACTING: 'In zone – contacting', LIKELY_LEFT: 'Likely left – not confirmed', UNKNOWN: 'Unknown', PENDING: 'Checking…',
 };
 
 export function SourceBadge({ source, title }: { source: Badge | string; title?: string }) {
   const cls =
-    source === 'LIVE' ? 'border-ink bg-ink text-paper'
-    : source === 'PROPOSED API' ? 'border-dashed border-ink bg-paper text-ink'
-    : source === 'OFF' ? 'border-rule bg-paper text-mist'
-    : 'border-mist bg-wash text-steel';
-  const text = { SIMULATED: 'Simulated', LIVE: 'Live', 'PROPOSED API': 'Proposed API', OFF: 'Off', TEMPLATE: 'Template' }[source] ?? source;
-  return <span title={title} className={`inline-block rounded-sm border px-1.5 text-[11px] font-bold leading-[18px] whitespace-nowrap ${cls}`}>{text}</span>;
+    source === 'LIVE' ? 'border-green-700 text-green-800 bg-green-50'
+    : source === 'PROPOSED API' ? 'border-purple-700 text-purple-800 bg-purple-50'
+    : source === 'OFF' ? 'border-slate-400 text-slate-600 bg-white'
+    : 'border-amber-700 text-amber-900 bg-amber-50';
+  return <span title={title} className={`inline-block rounded border px-1.5 py-px text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${cls}`}>{source}</span>;
 }
 
 export function TierChip({ tier }: { tier: Tier }) {
-  return <span className={`inline-block rounded-sm border px-2 text-xs font-bold leading-5 whitespace-nowrap ${tierChip[tier]}`}>{tier}</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold text-white whitespace-nowrap" style={{ background: tierColor[tier] }}>{tier}</span>;
 }
 
 export function StatusChip({ status }: { status: Status }) {
-  const strong = status === 'NEEDS_HELP' || status === 'DEVICE_SILENT_NO_OUTAGE' || status === 'IN_ZONE_UNREACHABLE_OUTAGE';
-  return <span className={`inline-block rounded-sm border px-1.5 text-xs leading-5 whitespace-nowrap ${strong ? 'border-ink font-bold text-ink' : 'border-rule text-steel'}`}>{statusLabel[status]}</span>;
+  return <span className="inline-block rounded border border-slate-400 bg-white px-2 py-0.5 text-xs font-semibold text-slate-800 whitespace-nowrap">{statusLabel[status]}</span>;
 }
 
-/** Text-first signal summary. Critical signals are bold black; the rest recede to grey. */
+/** Text-first signal summary (colour is never the only signal). */
 export function Signals({ row }: { row: ListRow }) {
   const s = row.signals;
-  const items: [string, string, boolean][] = [];
-  if (s.lv) items.push(['Zone check', s.lv.result === 'TRUE' ? 'in zone' : s.lv.result === 'FALSE' ? 'outside' : s.lv.result === 'PARTIAL' ? `partial ${s.lv.matchRate ?? ''}%` : 'unsure', false]);
-  if (s.device) items.push([s.device.label, s.device.state === 'OFFLINE' ? 'offline' : 'online', s.device.state === 'OFFLINE']);
-  if (s.outage) items.push(['Network', `outage in ${s.outage.postcode}`, true]);
-  if (s.reply) items.push(['Reply', s.reply.parsed.replace('_', ' ').toLowerCase(), s.reply.parsed === 'HELP']);
-  else if (s.outreach.attempts) items.push(['Contacted', `${s.outreach.attempts}×`, false]);
-  if (s.reachability?.status === 'NOT_CONNECTED') items.push(['Phone', 'not connected', true]);
+  const items: [string, string, string][] = [];
+  if (s.lv) items.push(['📡', `Zone check: ${s.lv.result === 'TRUE' ? 'in zone' : s.lv.result === 'FALSE' ? 'outside' : s.lv.result === 'PARTIAL' ? `partial ${s.lv.matchRate ?? ''}%` : 'unsure'}`, s.lv.result === 'FALSE' ? 'text-slate-600' : s.lv.result === 'TRUE' || s.lv.result === 'PARTIAL' ? 'text-red-800' : 'text-amber-800']);
+  if (s.device) items.push([s.device.state === 'OFFLINE' ? '🔌' : '🔋', `${s.device.label}: ${s.device.state === 'OFFLINE' ? 'offline' : 'online'}`, s.device.state === 'OFFLINE' ? 'text-red-800 font-bold' : 'text-slate-600']);
+  if (s.outage) items.push(['🚫', `Outage ${s.outage.postcode}`, 'text-purple-800 font-bold']);
+  if (s.reply) items.push(['💬', `Reply: ${s.reply.parsed.replace('_', ' ').toLowerCase()}`, s.reply.parsed === 'HELP' ? 'text-red-800 font-bold' : 'text-green-800']);
+  else if (s.outreach.attempts) items.push(['✉️', `${s.outreach.attempts} attempt${s.outreach.attempts > 1 ? 's' : ''}`, 'text-slate-700']);
+  if (s.reachability?.status === 'NOT_CONNECTED') items.push(['📵', 'Phone not connected', 'text-purple-800']);
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs" aria-label="Signals">
-      {items.map(([k, v, hot]) => <li key={k} className={hot ? 'font-bold text-ink' : 'text-steel'}><span className={hot ? '' : 'text-mist'}>{k}</span> {v}</li>)}
+    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs" aria-label="Signals">
+      {items.map(([icon, text, cls]) => <li key={text} className={cls}><span aria-hidden>{icon}</span> {text}</li>)}
     </ul>
   );
 }
@@ -76,21 +51,16 @@ export function needsList(n: ListRow['needs']) {
 
 export function Panel({ title, right, children, className = '' }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`border border-rule bg-paper ${className}`}>
-      <header className="flex min-h-11 items-center justify-between gap-2 border-b border-rule px-4 py-2"><h2 className="text-[15px] font-bold">{title}</h2>{right}</header>
+    <section className={`rounded-lg border border-slate-300 bg-white ${className}`}>
+      <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2"><h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">{title}</h2>{right}</header>
       {children}
     </section>
   );
 }
 
 export function Button({ variant = 'default', className = '', ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'default' | 'primary' | 'danger' | 'ghost' }) {
-  const v = {
-    default: 'border-ink bg-paper text-ink hover:bg-wash',
-    primary: 'border-ink bg-ink text-paper hover:bg-graphite',
-    danger: 'border-ink bg-ink text-paper hover:bg-graphite',
-    ghost: 'border-transparent text-ink hover:bg-wash underline-offset-2 hover:underline',
-  }[variant];
-  return <button {...p} className={`inline-flex h-8 items-center gap-1 rounded-sm border px-3 text-sm font-bold disabled:opacity-40 ${v} ${className}`} />;
+  const v = { default: 'border-slate-400 bg-white hover:bg-slate-100 text-slate-900', primary: 'border-blue-800 bg-blue-700 hover:bg-blue-800 text-white', danger: 'border-red-800 bg-red-700 hover:bg-red-800 text-white', ghost: 'border-transparent hover:bg-slate-100 text-slate-800' }[variant];
+  return <button {...p} className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-sm font-semibold disabled:opacity-50 ${v} ${className}`} />;
 }
 
-export const fieldCls = 'rounded-sm border border-steel bg-paper px-2 h-8 text-sm';
+export { tierBg };
