@@ -1,0 +1,110 @@
+{
+  "name": "bushfire",
+  "title": "Wattle Creek Bushfire – Watch and Act",
+  "hazard": "BUSHFIRE",
+  "durationSimSeconds": 540,
+  "steps": [
+    {
+      "at": 0,
+      "type": "declare_event",
+      "zone": "wattle-creek-v1",
+      "label": "Warning declared – zone v1"
+    },
+    {
+      "at": 60,
+      "type": "prompt",
+      "label": "Network checks in – phones outside the zone drop to a lower tier (still visible)"
+    },
+    {
+      "at": 120,
+      "type": "prompt",
+      "label": "Open Resident Simulator and reply as residents (SAFE / LEFT / HELP)"
+    },
+    {
+      "at": 125,
+      "type": "reply",
+      "auto": true,
+      "phone": "+61400000010",
+      "raw": "HELP can’t get the car out"
+    },
+    {
+      "at": 130,
+      "type": "reply",
+      "auto": true,
+      "phone": "+61400000002",
+      "raw": "Safe, staying put"
+    },
+    {
+      "at": 135,
+      "type": "reply",
+      "auto": true,
+      "phone": "+61400000011",
+      "raw": "OK here"
+    },
+    {
+      "at": 140,
+      "type": "reply",
+      "auto": true,
+      "phone": "+61400000012",
+      "raw": "fine thanks"
+    },
+    {
+      "at": 145,
+      "type": "reply",
+      "auto": true,
+      "phone": "+61400000024",
+      "raw": "LEFT yesterday, at my sister’s"
+    },
+    {
+      "at": 150,
+      "type": "reply",
+      "auto": true,
+      "phone": "+61400000025",
+      "raw": "gone to Melbourne"
+    },
+    {
+      "at": 180,
+      "type": "outage_start",
+      "outage": {
+        "id": "OUT-2026-1130-001",
+        "type": "UNPLANNED",
+        "technology": [
+          "4G",
+          "5G"
+        ],
+        "postcodes": [
+          "3778"
+        ],
+        "suburbs": [
+          "Bellbird Flat"
+        ],
+        "likelyCause": "Power loss at site"
+      },
+      "label": "Unplanned network outage in 3778"
+    },
+    {
+      "at": 240,
+      "type": "device_offline",
+      "iccid": "8961000000000000101",
+      "reasonCode": "NO_SIGNAL",
+      "label": "Margaret K.’s oxygen concentrator goes offline"
+    },
+    {
+      "at": 300,
+      "type": "expand_zone",
+      "zone": "wattle-creek-v2-east",
+      "label": "Fire jumps east – zone expanded (v2)"
+    },
+    {
+      "at": 360,
+      "type": "prompt",
+      "label": "Coordinator: assign Team A to the top 5 and Team B to the next 5"
+    },
+    {
+      "at": 480,
+      "type": "outage_clear",
+      "outageId": "OUT-2026-1130-001",
+      "label": "Outage in 3778 cleared – outreach resumes"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
+
+@theme {
+  --font-sans: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --color-act: #b91c1c;
+  --color-next: #c2410c;
+  --color-watch: #a16207;
+  --color-low: #475569;
+  --color-resolved: #15803d;
+  --color-ink: #0f172a;
+}
+
+html, body, #root { height: 100%; }
+body { background: #f1f5f9; color: var(--color-ink); font-family: var(--font-sans); }
+
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+
+.leaflet-container { font-family: inherit; }
+.leaflet-tooltip { font-size: 13px; }
+
+@keyframes flash { from { background-color: #fef3c7; } to { background-color: transparent; } }
+.flash { animation: flash 1.6s ease-out; }

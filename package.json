@@ -1,0 +1,20 @@
+{
+  "name": "rollcall",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n mocks,api,web -c magenta,cyan,green \"pnpm --filter @rollcall/mocks dev\" \"pnpm --filter @rollcall/api dev\" \"pnpm --filter @rollcall/web dev\"",
+    "seed": "pnpm --filter @rollcall/api seed",
+    "seed:generate": "node scripts/generate-seed.mjs",
+    "test": "pnpm --filter @rollcall/api test",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "demo:reset": "node scripts/demo-reset.mjs",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

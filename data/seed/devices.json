@@ -1,0 +1,74 @@
+[
+  {
+    "id": "d-01",
+    "person_id": "p-001",
+    "kind": "MEDICAL_DEVICE",
+    "iccid": "8961000000000000101",
+    "msisdn": "+61470000101",
+    "imei": "350000000000101",
+    "label": "Oxygen concentrator"
+  },
+  {
+    "id": "d-02",
+    "person_id": "p-005",
+    "kind": "MEDICAL_DEVICE",
+    "iccid": "8961000000000000102",
+    "msisdn": "+61470000102",
+    "imei": "350000000000102",
+    "label": "CPAP machine"
+  },
+  {
+    "id": "d-03",
+    "person_id": "p-022",
+    "kind": "MEDICAL_DEVICE",
+    "iccid": "8961000000000000103",
+    "msisdn": "+61470000103",
+    "imei": "350000000000103",
+    "label": "Home dialysis monitor"
+  },
+  {
+    "id": "d-04",
+    "person_id": "p-023",
+    "kind": "MEDICAL_DEVICE",
+    "iccid": "8961000000000000104",
+    "msisdn": "+61470000104",
+    "imei": "350000000000104",
+    "label": "Oxygen concentrator"
+  },
+  {
+    "id": "d-05",
+    "person_id": "p-029",
+    "kind": "ALARM_PENDANT",
+    "iccid": "8961000000000000105",
+    "msisdn": "+61470000105",
+    "imei": "350000000000105",
+    "label": "Personal alarm pendant"
+  },
+  {
+    "id": "d-06",
+    "person_id": "p-026",
+    "kind": "ALARM_PENDANT",
+    "iccid": "8961000000000000106",
+    "msisdn": "+61470000106",
+    "imei": "350000000000106",
+    "label": "Personal alarm pendant"
+  },
+  {
+    "id": "d-07",
+    "person_id": "p-006",
+    "kind": "ALARM_PENDANT",
+    "iccid": "8961000000000000107",
+    "msisdn": "+61470000107",
+    "imei": "350000000000107",
+    "label": "Personal alarm pendant"
+  },
+  {
+    "id": "d-08",
+    "person_id": "p-012",
+    "kind": "ALARM_PENDANT",
+    "iccid": "8961000000000000108",
+    "msisdn": "+61470000108",
+    "imei": "350000000000108",
+    "label": "Personal alarm pendant"
+  }
+]

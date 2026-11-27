@@ -1,0 +1,190 @@
+{
+  "name": "Wattle Creek",
+  "state": "VIC",
+  "note": "Fictional town for demo purposes. All data is synthetic.",
+  "centre": {
+    "lat": -37.4,
+    "lng": 145.1
+  },
+  "postcodes": [
+    {
+      "postcode": "3778",
+      "suburb": "Bellbird Flat",
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              145.035,
+              -37.355
+            ],
+            [
+              145.08,
+              -37.355
+            ],
+            [
+              145.08,
+              -37.445
+            ],
+            [
+              145.035,
+              -37.445
+            ],
+            [
+              145.035,
+              -37.355
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "postcode": "3777",
+      "suburb": "Wattle Creek",
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              145.08,
+              -37.355
+            ],
+            [
+              145.13,
+              -37.355
+            ],
+            [
+              145.13,
+              -37.445
+            ],
+            [
+              145.08,
+              -37.445
+            ],
+            [
+              145.08,
+              -37.355
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "postcode": "3779",
+      "suburb": "Kurrajong Hill",
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              145.13,
+              -37.355
+            ],
+            [
+              145.195,
+              -37.355
+            ],
+            [
+              145.195,
+              -37.445
+            ],
+            [
+              145.13,
+              -37.445
+            ],
+            [
+              145.13,
+              -37.355
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "zonePresets": {
+    "wattle-creek-v1": {
+      "label": "Wattle Creek & Bellbird Flat (initial)",
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              145.045,
+              -37.365
+            ],
+            [
+              145.095,
+              -37.358
+            ],
+            [
+              145.128,
+              -37.375
+            ],
+            [
+              145.126,
+              -37.428
+            ],
+            [
+              145.09,
+              -37.442
+            ],
+            [
+              145.05,
+              -37.432
+            ],
+            [
+              145.045,
+              -37.365
+            ]
+          ]
+        ]
+      }
+    },
+    "wattle-creek-v2-east": {
+      "label": "Expanded east to Kurrajong Hill",
+      "polygon": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              145.045,
+              -37.365
+            ],
+            [
+              145.095,
+              -37.358
+            ],
+            [
+              145.15,
+              -37.362
+            ],
+            [
+              145.182,
+              -37.385
+            ],
+            [
+              145.18,
+              -37.425
+            ],
+            [
+              145.14,
+              -37.438
+            ],
+            [
+              145.09,
+              -37.442
+            ],
+            [
+              145.05,
+              -37.432
+            ],
+            [
+              145.045,
+              -37.365
+            ]
+          ]
+        ]
+      }
+    }
+  }
+}
