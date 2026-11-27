@@ -6,7 +6,7 @@ test('bushfire demo run', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Password').fill('rollcall');
   await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByText('● live')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Live', { exact: true })).toBeVisible({ timeout: 15_000 });
 
   page.on('dialog', (d) => d.accept());
   await page.getByRole('button', { name: /Reset/ }).click();
@@ -26,12 +26,11 @@ test('bushfire demo run', async ({ page }) => {
   await expect(margaret).toContainText('no network outage');
 
   // Zone expansion (T+5m sim = 10 s real at 30×): zone v2 and people in the new area re-ranked
-  await expect(page.getByText(/zone v2/)).toBeVisible({ timeout: left() });
+  await expect(page.getByText(/Zone version 2\./)).toBeVisible({ timeout: left() });
   await expect(page.getByText(/home is in the newly expanded part of the zone/).first()).toBeVisible({ timeout: left() });
 
   const metrics = page.getByRole('contentinfo', { name: 'Live metrics' });
-  await expect(metrics).toContainText('Checked');
-  const checked = await metrics.locator('div', { hasText: /^Checked/ }).first().locator('div').nth(1).innerText();
-  expect(Number(checked)).toBeGreaterThan(0);
+  const checked = metrics.getByText('Checked', { exact: true }).locator('xpath=preceding-sibling::div[1]');
+  await expect(checked).not.toHaveText('0');
   expect(Date.now() - started).toBeLessThan(60_000);
 });
