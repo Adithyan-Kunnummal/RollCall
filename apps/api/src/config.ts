@@ -16,6 +16,13 @@ export const config = {
   port: Number(env('PORT_API', '4000')),
   publicBaseUrl: env('PUBLIC_BASE_URL', 'http://localhost:4000'),
   dbPath: dbPath === ':memory:' ? dbPath : path.resolve(ROOT, dbPath),
+  telstra: {
+    clientId: env('TELSTRA_CLIENT_ID'),
+    clientSecret: env('TELSTRA_CLIENT_SECRET'),
+    // Dashboard "live check": one real sandbox call, independent of LV_MODE (the scenario stays on mocks).
+    sandboxUrl: env('TELSTRA_SANDBOX_URL', 'https://prod.okapi.ogw.evolve.okapi.telstra.com/telstradev/v1/sandbox'),
+    liveCheckPhone: env('LIVE_CHECK_PHONE', '+61400000001'),
+  },
   lv: { mode: mode('LV_MODE'), baseUrl: env('LV_BASE_URL', 'http://localhost:4100'), token: env('LV_TOKEN'), maxRps: Number(env('LV_MAX_RPS', '5')), concurrency: 5 },
   na: { mode: mode('NA_MODE'), baseUrl: env('NA_BASE_URL', 'http://localhost:4100') },
   loc: { mode: mode('LOC_MODE'), baseUrl: env('LOC_BASE_URL', 'http://localhost:4100') },

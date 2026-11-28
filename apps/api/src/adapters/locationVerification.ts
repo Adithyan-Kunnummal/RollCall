@@ -1,5 +1,7 @@
 import { config, sourceOf } from '../config.js';
-import { fetchJson } from './http.js';
+import { randomUUID } from 'node:crypto';
+import { fetchJson, HttpError } from './http.js';
+import { telstraAuthHeader } from './telstraAuth.js';
 import type { Circle } from '../geo.js';
 
 export interface LvResponse { verificationResult: 'TRUE' | 'FALSE' | 'PARTIAL' | 'UNKNOWN'; matchRate?: number; lastLocationTime?: string }
@@ -11,16 +13,26 @@ export interface LocationVerificationAdapter {
 }
 
 // CAMARA Location Verification. Mock and live differ only in base URL + credentials.
-export const locationVerification: LocationVerificationAdapter = {
-  source: sourceOf(config.lv.mode),
-  verify: (phoneNumber, circle, maxAge = 120) =>
-    fetchJson<LvResponse>(
-      `${config.lv.baseUrl}/location-verification/v1/verify`,
-      {
-        method: 'POST',
-        headers: config.lv.token ? { authorization: `Bearer ${config.lv.token}` } : {},
-        body: JSON.stringify({ device: { phoneNumber }, area: { areaType: 'CIRCLE', center: { latitude: circle.lat, longitude: circle.lng }, radius: circle.radiusM }, maxAge }),
-      },
-      2, // retry twice with backoff on 503
-    ),
-};
+// Telstra sandbox: LV_BASE_URL=https://prod.okapi.ogw.evolve.okapi.telstra.com/telstradev/v1/sandbox
+export const makeLocationVerification = (source: 'SIMULATED' | 'LIVE', baseUrl: string, token = ''): LocationVerificationAdapter => ({
+  source,
+  verify: async (phoneNumber, circle, maxAge = 120) => {
+    try {
+      return await fetchJson<LvResponse>(
+        `${baseUrl}/location-verification/verify`,
+        {
+          method: 'POST',
+          headers: { accept: '*/*', 'x-correlator': randomUUID(), ...(await telstraAuthHeader(baseUrl, token)) },
+          body: JSON.stringify({ device: { phoneNumber }, area: { areaType: 'CIRCLE', center: { latitude: circle.lat, longitude: circle.lng }, radius: circle.radiusM }, maxAge }),
+        },
+        2, // retry twice with backoff on 503
+      );
+    } catch (e) {
+      // Network could not locate the phone (or not with fresh enough data): an answer, not a failure.
+      if (e instanceof HttpError && e.status === 422 && /UNABLE_TO_LOCATE|UNABLE_TO_FULFILL_MAX_AGE/.test(e.message)) return { verificationResult: 'UNKNOWN' };
+      throw e;
+    }
+  },
+});
+
+export const locationVerification = makeLocationVerification(sourceOf(config.lv.mode), config.lv.baseUrl, config.lv.token);

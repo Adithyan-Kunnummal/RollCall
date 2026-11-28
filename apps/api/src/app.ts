@@ -14,6 +14,7 @@ import webhooks from './routes/webhooks.js';
 import replies from './routes/replies.js';
 import scenario from './routes/scenario.js';
 import stream from './routes/stream.js';
+import liveCheck from './routes/liveCheck.js';
 
 export async function buildApp(opts: { logger?: boolean } = {}) {
   const app = Fastify({ logger: opts.logger ? { level: process.env.LOG_LEVEL ?? 'info' } : false });
@@ -36,6 +37,6 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     return { token, name: name!.trim().slice(0, 60) };
   });
 
-  for (const r of [events, people, signup, webhooks, replies, scenario, stream]) await app.register(r);
+  for (const r of [events, people, signup, webhooks, replies, scenario, stream, liveCheck]) await app.register(r);
   return app;
 }

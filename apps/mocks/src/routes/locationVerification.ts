@@ -5,7 +5,7 @@ const minLatency = Number(process.env.MOCK_LV_LATENCY_MIN ?? 150);
 const maxLatency = Number(process.env.MOCK_LV_LATENCY_MAX ?? 600);
 
 export default async function (app: FastifyInstance) {
-  app.post('/location-verification/v1/verify', async (req, reply) => {
+  app.post('/location-verification/verify', async (req, reply) => {
     const b = req.body as { device?: { phoneNumber?: string }; area?: { areaType?: string; center?: { latitude: number; longitude: number }; radius?: number } };
     if (!b?.device?.phoneNumber || b.area?.areaType !== 'CIRCLE' || !b.area.center || !b.area.radius) {
       return reply.code(400).send({ status: 400, code: 'INVALID_ARGUMENT', message: 'device.phoneNumber and a CIRCLE area are required' });

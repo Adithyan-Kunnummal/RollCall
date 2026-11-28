@@ -151,6 +151,37 @@ Holds the world state: phones, devices, outages and subscriptions. It shares the
 
 **Database:** SQLite schema in `db/schema.sql`. It adds a `device.imei` column and indexes beyond the spec. `seed()` wipes all tables and reloads the seed files. The API seeds on start if the DB is empty.
 
+## Telstra sandbox (live)
+
+Location Verification works against Telstra's real developer sandbox.
+
+**Auth:**
+
+- `TELSTRA_CLIENT_ID` and `TELSTRA_CLIENT_SECRET` go in `.env`.
+- `adapters/telstraAuth.ts` posts form-encoded `grant_type=client_credentials` to `<base>/oauth/token`.
+- It caches the token and renews it a minute before expiry (tokens last 60 min).
+
+**Endpoint:** `POST https://prod.okapi.ogw.evolve.okapi.telstra.com/telstradev/v1/sandbox/location-verification/verify`. It needs an `x-correlator` header. The request body is the same CAMARA body the mocks use.
+
+**Sandbox behaviour:** it returns canned answers per phone number and ignores the circle.
+
+- Most numbers return TRUE.
+- `+61400004224` returns 422 `UNABLE_TO_LOCATE`, which RollCall maps to UNKNOWN.
+- No FALSE or PARTIAL has been seen.
+
+Because every check comes back TRUE, running the whole scenario live would show everyone as in zone. The scenario therefore stays on mocks (`LV_MODE=mock`).
+
+**Dashboard live check:** the "Verify with Telstra sandbox" button calls `POST /api/live-check`.
+
+- It makes one real sandbox call for `LIVE_CHECK_PHONE` (default `+61400000001`) against the current zone's first circle.
+- It shows the answer, the latency and a Live badge.
+- Each call is audited as `LIVE_CHECK`.
+- The button is hidden unless the client credentials are set.
+
+**Smoke test:** run `npx tsx scripts/lv-smoke.ts <phone> [lat] [lng]` from `apps/api`. It makes one call through the adapter and never prints secrets.
+
+**Not yet wired:** Network Availability and Loss of Connectivity in the sandbox. Their schemas are still assumed.
+
 ## Web (`apps/web`)
 
 **Pages:**

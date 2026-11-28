@@ -95,8 +95,11 @@ function Header({ ev, live, badges, onToast }: { ev: EventView | null; live: Ret
             {' · '}<span className={live.connected ? 'text-green-800' : 'text-red-800'}>{live.connected ? '● live' : '○ reconnecting'}</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-          {badges && badgeNames.map(([k, label]) => <span key={k} className="flex items-center gap-1">{label} <SourceBadge source={badges[k]} /></span>)}
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            {badges && badgeNames.map(([k, label]) => <span key={k} className="flex items-center gap-1">{label} <SourceBadge source={badges[k]} /></span>)}
+          </div>
+          <LiveCheck />
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2 rounded-md bg-slate-100 px-2 py-1 text-sm" aria-label="Demo controls">
           <span className="font-bold">Demo</span>
@@ -117,6 +120,27 @@ function Header({ ev, live, badges, onToast }: { ev: EventView | null; live: Ret
       </div>
       {sc?.prompt && sc.running && <div className="mt-2 rounded-md border-l-4 border-blue-700 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-900">Presenter: {sc.prompt}</div>}
     </header>
+  );
+}
+
+type LiveCheckResult = { ok: boolean; result?: string; matchRate?: number | null; error?: string; ms: number; at: string; phone: string; zoneVersion?: number | null };
+
+/** One real call to Telstra's sandbox, independent of the (simulated) scenario. */
+function LiveCheck() {
+  const cfg = useQuery({ queryKey: ['live-check'], queryFn: () => api<{ enabled: boolean; phone: string }>('/live-check') });
+  const m = useMutation({ mutationFn: () => api<LiveCheckResult>('/live-check', { body: {} }) });
+  if (!cfg.data?.enabled) return null;
+  const r = m.data;
+  const label = r?.result === 'TRUE' ? 'in zone' : r?.result === 'FALSE' ? 'outside zone' : r?.result === 'PARTIAL' ? `partial ${r.matchRate ?? ''}%` : 'unsure';
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
+      <Button className="!py-0.5 !text-xs" disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Checking…' : 'Verify with Telstra sandbox'}</Button>
+      <SourceBadge source="LIVE" title="Real call to Telstra's sandbox Location Verification API" />
+      {r && (r.ok
+        ? <span>Telstra answered <b>{r.result}</b> ({label}) for {r.phone} in <b>{r.ms} ms</b> at {hhmm(r.at)}{r.zoneVersion ? `, zone v${r.zoneVersion}` : ''}</span>
+        : <span className="text-red-800">Call failed after {r.ms} ms: {r.error}</span>)}
+      {m.error && <span className="text-red-800">{(m.error as Error).message}</span>}
+    </div>
   );
 }
 
