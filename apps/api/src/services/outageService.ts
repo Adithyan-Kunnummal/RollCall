@@ -1,7 +1,8 @@
 import { clock, iso } from '../clock.js';
 import { config } from '../config.js';
 import { adapters } from '../adapters/index.js';
-import { postcodeOf } from '../geo.js';
+import { postcodeOf, stateOf, suburbOf } from '../geo.js';
+import type { Area } from '../adapters/networkAvailability.js';
 import { activeOutages, replaceOutages } from '../db/repo/signals.js';
 import { audit } from './audit.js';
 import { emitSignal } from './bus.js';
@@ -18,8 +19,13 @@ export async function pollOutages(eventId: string, force = false) {
   polling = true;
   lastPoll = clock.now();
   try {
-    const postcodes = [...new Set(eligiblePeople(eventId).map((p) => postcodeOf(p.home_address)).filter((x): x is string => !!x))].sort();
-    const fresh = await adapters.na.outages(postcodes);
+    // Network Availability is queried per suburb + state + postcode.
+    const areas = new Map<string, Area>();
+    for (const p of eligiblePeople(eventId)) {
+      const postcode = postcodeOf(p.home_address), suburb = suburbOf(p.home_address), state = stateOf(p.home_address);
+      if (postcode && suburb && state) areas.set(`${suburb}|${state}|${postcode}`, { suburb, state, postcode });
+    }
+    const fresh = await adapters.na.outages([...areas.values()]);
     const before = new Set(activeOutages().map((o) => o.external_id));
     const after = new Set(fresh.map((o) => o.externalId));
     replaceOutages(fresh.map((o) => ({

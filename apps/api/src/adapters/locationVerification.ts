@@ -22,7 +22,8 @@ export const makeLocationVerification = (source: 'SIMULATED' | 'LIVE', baseUrl: 
         `${baseUrl}/location-verification/verify`,
         {
           method: 'POST',
-          headers: { accept: '*/*', 'x-correlator': randomUUID(), ...(await telstraAuthHeader(baseUrl, token)) },
+          // Only live calls authenticate; the local mocks have no token endpoint.
+          headers: { accept: '*/*', 'x-correlator': randomUUID(), ...(source === 'LIVE' ? await telstraAuthHeader(baseUrl, token) : {}) },
           body: JSON.stringify({ device: { phoneNumber }, area: { areaType: 'CIRCLE', center: { latitude: circle.lat, longitude: circle.lng }, radius: circle.radiusM }, maxAge }),
         },
         2, // retry twice with backoff on 503

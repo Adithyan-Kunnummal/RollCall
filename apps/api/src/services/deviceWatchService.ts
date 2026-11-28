@@ -14,7 +14,7 @@ export async function subscribeDevices(retryMs = 3000): Promise<void> {
   const msisdns = listDevices().filter((d) => consented.has(d.person_id)).map((d) => d.msisdn);
   try {
     const r = await adapters.loc.subscribe(msisdns, `${config.publicBaseUrl}/api/webhooks/loss-of-connectivity`);
-    audit('system', 'LOC_SUBSCRIBED', { detail: { subscriptionId: r.subscriptionId, devices: msisdns.length } });
+    audit('system', 'LOC_SUBSCRIBED', { detail: { subscriptions: r.subscriptionIds.length, failed: r.failed, devices: msisdns.length } });
   } catch (e) {
     console.warn(`Loss of Connectivity subscribe failed (${(e as Error).message}); retrying in ${retryMs} ms`);
     setTimeout(() => void subscribeDevices(retryMs), retryMs).unref();

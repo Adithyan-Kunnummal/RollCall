@@ -2,15 +2,23 @@ import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { world } from '../world.js';
 
-// Schema is ASSUMED (see spec §5.3). Events are pushed to callbackUrl, signed with WEBHOOK_SECRET.
+// Request/response match Telstra's Loss of Connectivity v0 sandbox. Events are pushed to the
+// notificationDestination in RollCall's assumed payload, signed with WEBHOOK_SECRET.
 export default async function (app: FastifyInstance) {
-  app.post('/iot-loss-of-connectivity/v1/subscriptions', async (req, reply) => {
-    const b = req.body as { msisdns?: string[]; callbackUrl?: string };
-    if (!Array.isArray(b?.msisdns) || !b.callbackUrl) return reply.code(400).send({ code: 'INVALID_ARGUMENT', message: 'msisdns[] and callbackUrl required' });
-    // Re-subscribing the same callback replaces the old subscription.
-    world.subscriptions = world.subscriptions.filter((s) => s.callbackUrl !== b.callbackUrl);
-    const sub = { id: randomUUID(), msisdns: b.msisdns, callbackUrl: b.callbackUrl };
-    world.subscriptions.push(sub);
-    return reply.code(201).send({ subscriptionId: sub.id, msisdns: sub.msisdns });
+  app.post('/loss-of-connectivity/v0/subscriptions', async (req, reply) => {
+    const b = req.body as { monitoringType?: string; subscriptions?: { msisdn?: string[]; notificationDestination?: string }[] };
+    const subs = b?.subscriptions;
+    if (b?.monitoringType !== 'LOSS_OF_CONNECTIVITY' || !Array.isArray(subs) || !subs.every((s) => Array.isArray(s.msisdn) && s.notificationDestination))
+      return reply.code(400).send({ errors: [{ code: 'FIELD_INVALID', issue: 'monitoringType LOSS_OF_CONNECTIVITY and subscriptions[].msisdn[] + notificationDestination required', location: 'body' }] });
+    const out: { subscriptionId: string; msisdn: string; status: number; notificationDestination: string }[] = [];
+    for (const s of subs) {
+      const callbackUrl = s.notificationDestination!;
+      // Re-subscribing the same callback replaces the old subscription.
+      world.subscriptions = world.subscriptions.filter((x) => x.callbackUrl !== callbackUrl);
+      const msisdns = s.msisdn!.map((m) => (m.startsWith('+') ? m : `+${m}`));
+      world.subscriptions.push({ id: randomUUID(), msisdns, callbackUrl });
+      for (const m of s.msisdn!) out.push({ subscriptionId: randomUUID(), msisdn: m, status: 201, notificationDestination: callbackUrl });
+    }
+    return reply.code(201).send({ 'correlation-id': req.headers['correlation-id'] ?? randomUUID(), status: 201, timeStamp: Date.now(), message: 'successful', subscriptions: out });
   });
 }

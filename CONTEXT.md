@@ -180,7 +180,26 @@ Because every check comes back TRUE, running the whole scenario live would show 
 
 **Smoke test:** run `npx tsx scripts/lv-smoke.ts <phone> [lat] [lng]` from `apps/api`. It makes one call through the adapter and never prints secrets.
 
-**Not yet wired:** Network Availability and Loss of Connectivity in the sandbox. Their schemas are still assumed.
+**Network Availability (confirmed against the sandbox):**
+
+- Request: `GET /network-availability/v1/status?suburb=&state=&postcode=`, one call per area.
+- Required headers: `Correlation-Id`, `Content-Language: en-au`, `Accept-Charset: utf-8`.
+- Spaces must be `%20`, not `+`.
+- Response: outages grouped into `current`, `past`, `near_future` and `far_future`. Timestamps look like `2026-11-26 09:57:35 Australia/Perth`, and `zonedToIso` converts them to UTC.
+- RollCall uses `current` only. The outage ID is derived as `NA-<postcode>-<start>`, because the API returns no ID.
+
+**Loss of Connectivity (subscription confirmed against the sandbox):**
+
+- Request: `POST /loss-of-connectivity/v0/subscriptions` with `{monitoringType:"LOSS_OF_CONNECTIVITY", subscriptions:[{msisdn:["614..."], notificationDestination}]}`.
+- MSISDNs are sent without the `+`.
+- `Accept` must be `application/json`.
+- **Unknown:** the format of the notification pushed back to the callback. `parse()` still uses the assumed format, and the HMAC signature is RollCall's own. The sandbox can't reach `localhost` anyway, so device-offline events in the demo come from the mocks.
+
+**Auth only in live mode.** Adapters fetch OAuth tokens only when their mode is `live`, because the mocks have no token endpoint.
+
+**Smoke test:** run `scripts/iot-smoke.ts` with `NA_MODE=live LOC_MODE=live NA_BASE_URL=<sandbox> LOC_BASE_URL=<sandbox>` to call the sandbox.
+
+**Mocks match the real formats:** the mock server now speaks the same request and response formats as the sandbox for all three APIs.
 
 ## Web (`apps/web`)
 

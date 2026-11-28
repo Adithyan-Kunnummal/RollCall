@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { HttpError } from './http.js';
 
@@ -25,3 +26,12 @@ export async function telstraAuthHeader(baseUrl: string, staticToken = ''): Prom
   cache.set(baseUrl, { token: body.access_token, expiresAt: Date.now() + Math.max(60, ttlS - 60) * 1000 });
   return { authorization: `Bearer ${body.access_token}` };
 }
+
+/** Headers the Telstra IoT APIs (Network Availability, Loss of Connectivity) require, plus auth. */
+export const telstraHeaders = async (baseUrl: string, live: boolean): Promise<Record<string, string>> => ({
+  accept: 'application/json',
+  'accept-charset': 'utf-8',
+  'content-language': 'en-au',
+  'correlation-id': randomUUID(),
+  ...(live ? await telstraAuthHeader(baseUrl) : {}),
+});

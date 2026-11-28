@@ -59,4 +59,5 @@ export function distanceToCirclesM(lat: number, lng: number, circles: Circle[]) 
 }
 
 export const postcodeOf = (address: string) => address.match(/(\d{4})\s*$/)?.[1] ?? null;
-export const suburbOf = (address: string) => address.match(/,\s*([^,]+?)\s+[A-Z]{2,3}\s+\d{4}\s*$/)?.[1] ?? null;
+export const stateOf = (address: string) => address.match(/\s([A-Z]{2,3})\s+\d{4}\s*$/)?.[1] ?? null;
+export const suburbOf =(address: string) => address.match(/,\s*([^,]+?)\s+[A-Z]{2,3}\s+\d{4}\s*$/)?.[1] ?? null;
