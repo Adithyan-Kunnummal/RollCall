@@ -38,16 +38,17 @@ const toOutage = (o: RawItem): Outage => ({
   cause: o.root_cause ?? o.description ?? null,
 });
 
-export const networkAvailability: NetworkAvailabilityAdapter = {
-  source: sourceOf(config.na.mode),
+export const makeNetworkAvailability = (source: 'SIMULATED' | 'LIVE', base: string): NetworkAvailabilityAdapter => ({
+  source,
   async outages(areas) {
-    const base = config.na.baseUrl;
     const results = await Promise.all(areas.map(async (a) => {
       // encodeURIComponent, not URLSearchParams: Telstra rejects '+' for spaces ("Bellbird Flat").
       const q = `suburb=${encodeURIComponent(a.suburb)}&state=${encodeURIComponent(a.state)}&postcode=${encodeURIComponent(a.postcode)}`;
-      const raw = await fetchJson<Raw>(`${base}/network-availability/v1/status?${q}`, { headers: await telstraHeaders(base, config.na.mode === 'live') }, 1);
+      const raw = await fetchJson<Raw>(`${base}/network-availability/v1/status?${q}`, { headers: await telstraHeaders(base, source === 'LIVE') }, 1);
       return raw.current ?? [];
     }));
     return results.flat().map(toOutage);
   },
-};
+});
+
+export const networkAvailability = makeNetworkAvailability(sourceOf(config.na.mode), config.na.baseUrl);

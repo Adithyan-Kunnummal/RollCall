@@ -123,23 +123,37 @@ function Header({ ev, live, badges, onToast }: { ev: EventView | null; live: Ret
   );
 }
 
-type LiveCheckResult = { ok: boolean; result?: string; matchRate?: number | null; error?: string; ms: number; at: string; phone: string; zoneVersion?: number | null };
+type Check = { ok: true; ms: number; summary: string } | { ok: false; ms: number; error: string };
+type LiveCheckResult = { at: string; lv: Check; na: Check; loc: Check };
 
-/** One real call to Telstra's sandbox, independent of the (simulated) scenario. */
+/** One real call to each featured Telstra API in the sandbox, independent of the (simulated) scenario. */
 function LiveCheck() {
   const cfg = useQuery({ queryKey: ['live-check'], queryFn: () => api<{ enabled: boolean; phone: string }>('/live-check') });
   const m = useMutation({ mutationFn: () => api<LiveCheckResult>('/live-check', { body: {} }) });
   if (!cfg.data?.enabled) return null;
   const r = m.data;
-  const label = r?.result === 'TRUE' ? 'in zone' : r?.result === 'FALSE' ? 'outside zone' : r?.result === 'PARTIAL' ? `partial ${r.matchRate ?? ''}%` : 'unsure';
+  const rows: [keyof Omit<LiveCheckResult, 'at'>, string][] = [['lv', 'Location Verification'], ['na', 'Network Availability'], ['loc', 'Loss of Connectivity']];
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
-      <Button className="!py-0.5 !text-xs" disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Checking…' : 'Verify with Telstra sandbox'}</Button>
-      <SourceBadge source="LIVE" title="Real call to Telstra's sandbox Location Verification API" />
-      {r && (r.ok
-        ? <span>Telstra answered <b>{r.result}</b> ({label}) for {r.phone} in <b>{r.ms} ms</b> at {hhmm(r.at)}{r.zoneVersion ? `, zone v${r.zoneVersion}` : ''}</span>
-        : <span className="text-red-800">Call failed after {r.ms} ms: {r.error}</span>)}
-      {m.error && <span className="text-red-800">{(m.error as Error).message}</span>}
+    <div className="text-xs" aria-live="polite">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button className="!py-0.5 !text-xs" disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Calling Telstra…' : 'Verify with Telstra sandbox'}</Button>
+        <SourceBadge source="LIVE" title="Real calls to Telstra's developer sandbox (the sandbox returns test data)" />
+        {r && <span className="text-slate-600">3 real API calls at {hhmm(r.at)}</span>}
+        {m.error && <span className="text-red-800">{(m.error as Error).message}</span>}
+      </div>
+      {r && (
+        <ul className="mt-1 space-y-0.5">
+          {rows.map(([k, label]) => {
+            const c = r[k];
+            return (
+              <li key={k}>
+                <span className={c.ok ? 'text-green-800' : 'text-red-800'} aria-hidden>{c.ok ? '✓' : '✗'}</span> <b>{label}</b>{' '}
+                {c.ok ? c.summary : <span className="text-red-800">failed: {c.error}</span>} <span className="text-slate-500">({c.ms} ms)</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

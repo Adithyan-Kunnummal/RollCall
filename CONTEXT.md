@@ -171,7 +171,7 @@ Location Verification works against Telstra's real developer sandbox.
 
 Because every check comes back TRUE, running the whole scenario live would show everyone as in zone. The scenario therefore stays on mocks (`LV_MODE=mock`).
 
-**Dashboard live check:** the "Verify with Telstra sandbox" button calls `POST /api/live-check`.
+**Dashboard live check:** the "Verify with Telstra sandbox" button calls `POST /api/live-check`, which makes one real sandbox call to each featured API in parallel: Location Verification, Network Availability for the town's three suburbs, and a Loss of Connectivity subscription for the 8 devices. Telstra rejects a localhost callback, so a placeholder https callback is sent unless `PUBLIC_BASE_URL` is https, and the UI says so.
 
 - It makes one real sandbox call for `LIVE_CHECK_PHONE` (default `+61400000001`) against the current zone's first circle.
 - It shows the answer, the latency and a Live badge.
