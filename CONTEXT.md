@@ -1,0 +1,209 @@
+# RollCall: project context
+
+Handover notes for anyone (human or AI agent) picking up this repo. Covers what has been built, why things are the way they are, and what is still open. The source of truth for requirements is `ROLLCALL_SPEC.md`; `README.md` covers running the app.
+
+## What it is
+
+RollCall is a Telstra IoT Fest 2026 hackathon entry. During a declared emergency (demo: Wattle Creek bushfire), it ranks opted-in vulnerable residents by how likely they are still in danger, so coordinators send door-knock teams to the right homes first.
+
+Signals used:
+
+- yes/no Location Verification per phone (CAMARA)
+- network outages by postcode
+- loss-of-connectivity webhooks from pendants and medical devices
+- Cisco Control Center device evidence
+- replies to SMS outreach
+
+Principles that must not be broken:
+
+- **Yes/no checks, never maps.** No phone coordinates are stored or shown, only the verification result and its time.
+- **A phone is not a person.** "Phone left the zone" never marks anyone safe; only a coordinator decision clears someone.
+- **Checks only during an ACTIVE event, and only for people who consented.**
+- **Explainable.** Every status and every score has a plain-English reason.
+- **Mock vs live is always visible** as a badge on every data source.
+- **Synthetic data only.** Never real people, addresses or phone numbers.
+- **Retention.** Check results, messages and replies are purged 7 days after an event closes.
+
+## Repo layout
+
+pnpm TypeScript monorepo (`pnpm-workspace.yaml`: `apps/*`; `allowBuilds` for better-sqlite3 and esbuild, needed by pnpm 10+).
+
+| Path | What | Port |
+|---|---|---|
+| `apps/mocks` | Mock Telstra/Cisco network server (Fastify) | 4100 |
+| `apps/api` | RollCall API: Fastify 5, Zod, better-sqlite3, SSE | 4000 |
+| `apps/web` | React 19 + Vite 6 + Tailwind v4 + react-leaflet + TanStack Query + react-router 7 | 5173 (proxies `/api`) |
+| `e2e` | Playwright demo test (1920×1080) | — |
+| `scripts` | `generate-seed.mjs`, `demo-reset.mjs` | — |
+| `data/seed` | Generated synthetic town, people, devices, world, scenario | — |
+
+Root scripts: `dev` (all three apps via concurrently), `seed`, `seed:generate`, `test`, `e2e`, `demo:reset`, `typecheck`.
+
+Config: `.env.example` lists every variable. A local `.env` (gitignored) is copied from it. Every external adapter is in mock mode by default. Going live is a base URL plus credentials change, not a code change.
+
+Login: demo password `rollcall`. The API issues a signed name token, sent as a Bearer header, or as `?token=` for EventSource.
+
+## Synthetic data (`scripts/generate-seed.mjs`)
+
+The generator is deterministic: mulberry32 PRNG, seed `20261130`.
+
+**Postcodes:**
+
+- 3778 Bellbird Flat
+- 3777 Wattle Creek
+- 3779 Kurrajong Hill (east)
+
+**Zone presets:**
+
+- `wattle-creek-v1`
+- `wattle-creek-v2-east`, the expansion that adds the east area
+
+**People (40):**
+
+- 26 at home, 14 elsewhere.
+- Needs: power-dependent 11, lives alone 12, mobility-limited 8.
+- Index 0 is **Margaret K.** (3777, at home, power-dependent, lives alone, mobility-limited, oxygen concentrator). She is the demo's hero case.
+
+**Devices (8):** 4 medical devices and 4 pendants.
+
+**Bushfire scenario timeline (sim seconds):**
+
+- 0: declare zone v1
+- 60 and 120: presenter prompts
+- 125–150: auto replies (HELP, SAFE ×3, LEFT ×2)
+- 180: outage in 3778
+- 240: Margaret's device goes offline
+- 300: zone expands to v2
+- 360: prompt to assign teams
+- 480: outage clears
+- 540: scenario ends
+
+## Mock server (`apps/mocks`)
+
+Holds the world state: phones, devices, outages and subscriptions. It shares the sim clock with the API via `/_control/clock`.
+
+**Location Verification behaviour:**
+
+- 150–600 ms latency; 1% of calls return 503.
+- UNKNOWN when the phone is in an outage area, plus 5% at random.
+- PARTIAL within 400 m of the zone edge (matchRate 40–80).
+
+**Other APIs:**
+
+- Network Availability.
+- Loss of Connectivity: subscriptions, with webhooks signed HMAC-SHA256 in `X-RollCall-Signature`.
+- Control Center: requires Basic auth.
+- Device Reachability.
+
+**`/_control` endpoints:** state, reset, clock, outages, `devices/:iccid/offline|online`, phone moves.
+
+## API (`apps/api`)
+
+**Simulated clock** (`clock.ts`). Scenario speed is 1/2/10/30×. In DEMO_MODE these cadences run in sim time:
+
+- recheck every 30 s
+- no-response after 60 s
+- outreach retry after 20 s
+- outage poll every 5 s
+
+**Geo** (`geo.ts`):
+
+- Zone polygon to a cover of up to 6 circles, each with radius ≥2000 m. Prefers the fewest cells with radius ≤4000 m.
+- Per-circle results are combined:
+  1. Any TRUE gives TRUE.
+  2. Otherwise any PARTIAL gives PARTIAL (highest matchRate).
+  3. All FALSE gives FALSE; all ERROR gives ERROR.
+  4. Anything else gives UNKNOWN.
+
+**Verification worker** (`services/verificationWorker.ts`):
+
+- Concurrency 5, plus an `LV_MAX_RPS` token window.
+- Each person is checked nearest circle first and stops at TRUE.
+- One retry on UNKNOWN or ERROR.
+- Never-checked people go to the front of the queue.
+- A zone change triggers `recheckAllNow` and puts the newly expanded area first.
+
+**Priority engine** (`services/priorityEngine.ts`):
+
+- Status follows spec §6.2, plus an added PENDING status.
+- Deterministic score per spec §6.4, with a reason for each component.
+- Tiers: Act now ≥60, Next 35–59, Watch 15–34, Low <15, Resolved.
+
+**Outreach agent** (`services/outreachAgent.ts`):
+
+- Template SMS; reply parsing for HELP, SAFE and LEFT; trusted-contact message.
+- Optional LLM rephrase via `@anthropic-ai/sdk`, model `claude-opus-5-5`, `effort: low`. A refusal or failed validation falls back to the template.
+- Skips people in `IN_ZONE_UNREACHABLE_OUTAGE` (pauses and resumes are audited).
+- Skips "likely left" messages when the home is outside the zone, or when the latest LV result is from an old zone version (`signals.lv.current`).
+
+**Device watch:**
+
+- Connectivity webhook arrives: verify the HMAC.
+- Gather Control Center evidence and audit it as `CC_EVIDENCE`.
+- Check for `IMEI_CHANGED`.
+- Send a wake-up ping.
+
+**Other services:** event service (declare, update zone, close, purge), outage polling, metrics, scenario runner, engine tick every 500 ms.
+
+**Live updates:** SSE events `list.updated`, `metrics.updated`, `scenario.updated`, `signal.received`. They are fed by an in-process EventEmitter bus, with a 250 ms debounced publish plus a periodic publish.
+
+**Routes:** events (current, create, zone, close, purge, list, metrics, person detail timeline, decisions), people, town (public), signup, webhooks (raw body for the HMAC check), replies (Twilio form with signature check, or simulator JSON), outbox, scenario, stream, health, login.
+
+**Database:** SQLite schema in `db/schema.sql`. It adds a `device.imei` column and indexes beyond the spec. `seed()` wipes all tables and reloads the seed files. The API seeds on start if the DB is empty.
+
+## Web (`apps/web`)
+
+**Pages:**
+
+- Dashboard: event header, demo controls (speed, auto replies, start, pause/resume, reset, sim clock), data-source badges, presenter prompt, zone controls, map with legend, ranked list grouped by tier, metrics strip.
+- Person drawer: score breakdown ("why this score"), CC evidence, timeline.
+- Resident simulator, Field team (`/team/:id`), Sign-up, About.
+
+**Current look:** the original **blue/white** design.
+
+- A monochrome black/white/grey redesign was built (`ec4a7b1`).
+- It was then reverted at the user's request (`17fb8b1`).
+- It is still in history if wanted again.
+
+## Tests
+
+- **Vitest** (`apps/api/test`): 62 tests covering geo, rules and integration. Config uses `DB_PATH=':memory:'`, reachability off and `WEBHOOK_SECRET=test-secret`. `test/helpers.ts` has a fake LV adapter.
+- **Playwright** (`e2e/demo.spec.ts`): reset, then the bushfire scenario at 30×. Within 60 s real time it expects:
+  - at least one Act now
+  - Margaret in Act now with the device reason
+  - zone v2 re-ranking
+  - non-zero metrics
+
+  It last passed in 18.1 s.
+
+## Deliberate deviations from the spec (also in README)
+
+- Spec §6.4's worked example says 83, but its components sum to 82. Tests assert 82.
+- Added the `device.imei` column and the PENDING status.
+- No outreach when both the phone and the home are outside the zone.
+- Demo cadences run in sim time.
+- Sign-up home location is the suburb centroid.
+
+## Bugs fixed along the way (don't reintroduce)
+
+- **pnpm `ERR_PNPM_IGNORED_BUILDS`:** use `allowBuilds:` in `pnpm-workspace.yaml`.
+- **Vitest fails on dynamic route imports:** `app.ts` uses static imports.
+- **Privacy test false positive:** the regex must not match `lives_alone`. It uses `(^|_)(lat|lng|lon|latitude|longitude)($|_)|coord|position`.
+- **Random UNKNOWNs swamping FALSE results:** fixed by the one retry per circle.
+- **East residents told "you may have left" after the zone expansion:** caused by stale v1 FALSE results. Fixed by the `lv.current` check.
+
+## Known limits / open items
+
+- At 30×, the first full list is slow, because the LV rate limit runs in real time.
+- The LLM rephrase path has never been run against the real API (no key configured).
+- Automated security review for the commits and pushes failed on network. See `C:/Users/adith/.claude/security/log.txt`.
+
+## Git and workflow
+
+- Branch `feat/rollcall-mvp`, pushed to GitHub. Commits:
+  - `a0b3e50` first commit
+  - `6dd628a` MVP
+  - `ec4a7b1` monochrome UI
+  - `17fb8b1` revert of the monochrome UI
+- Standing rule: commit and push to the feature branch after each major feature.
+- Ask before merging to `main` or force-pushing.
