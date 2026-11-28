@@ -205,7 +205,7 @@ Because every check comes back TRUE, running the whole scenario live would show 
 
 **Pages:**
 
-- Dashboard: event header, demo controls (speed, auto replies, start, pause/resume, reset, sim clock), data-source badges, presenter prompt, zone controls, map with legend, ranked list grouped by tier, metrics strip.
+- Dashboard: event header, demo controls (speed, auto replies, start, pause/resume, reset, sim clock), data-source badges, the "Verify with Telstra sandbox" live check (see above), presenter prompt, zone controls, map with legend, ranked list grouped by tier, metrics strip.
 - Person drawer: score breakdown ("why this score"), CC evidence, timeline.
 - Resident simulator, Field team (`/team/:id`), Sign-up, About.
 
@@ -217,14 +217,14 @@ Because every check comes back TRUE, running the whole scenario live would show 
 
 ## Tests
 
-- **Vitest** (`apps/api/test`): 62 tests covering geo, rules and integration. Config uses `DB_PATH=':memory:'`, reachability off and `WEBHOOK_SECRET=test-secret`. `test/helpers.ts` has a fake LV adapter.
+- **Vitest** (`apps/api/test`): 65 tests covering geo, rules, integration, and Telstra timestamp and address parsing (`telstra.test.ts`). Config uses `DB_PATH=':memory:'`, reachability off and `WEBHOOK_SECRET=test-secret`. `test/helpers.ts` has a fake LV adapter.
 - **Playwright** (`e2e/demo.spec.ts`): reset, then the bushfire scenario at 30×. Within 60 s real time it expects:
   - at least one Act now
   - Margaret in Act now with the device reason
   - zone v2 re-ranking
   - non-zero metrics
 
-  It last passed in 18.1 s.
+  It last passed in 14.1 s.
 
 ## Deliberate deviations from the spec (also in README)
 
@@ -241,19 +241,39 @@ Because every check comes back TRUE, running the whole scenario live would show 
 - **Privacy test false positive:** the regex must not match `lives_alone`. It uses `(^|_)(lat|lng|lon|latitude|longitude)($|_)|coord|position`.
 - **Random UNKNOWNs swamping FALSE results:** fixed by the one retry per circle.
 - **East residents told "you may have left" after the zone expansion:** caused by stale v1 FALSE results. Fixed by the `lv.current` check.
+- **Mock mode broke once Telstra credentials were set:** every adapter tried to fetch an OAuth token from the mocks, which have no token endpoint. Tokens are now fetched only in live mode.
+- **Sandbox rejected suburbs with spaces:** `URLSearchParams` encodes a space as `+`. Use `encodeURIComponent`, which gives `%20`.
+- **Old dev processes holding the ports:** stopping `pnpm dev` can leave the API (4000), mocks (4100) and Vite (5173) running. The restarted stack then fails with `EADDRINUSE` while the stale processes keep serving old settings. Kill them by PID before restarting.
+- **Vite cache nearly committed:** `.vite` is now in `.gitignore`.
 
 ## Known limits / open items
 
 - At 30×, the first full list is slow, because the LV rate limit runs in real time.
 - The LLM rephrase path has never been run against the real API (no key configured).
 - Automated security review for the commits and pushes failed on network. See `C:/Users/adith/.claude/security/log.txt`.
+- The sandbox returns canned answers, so the bushfire scenario cannot run live. Only the dashboard live check calls Telstra while the app runs.
+- The format of the Loss of Connectivity notification Telstra pushes back is unknown. The webhook parser still uses the assumed format.
+
+## Hackathon submission (Telstra IoT Fest 2026)
+
+- **Deadline: 30 Nov 2026, end of day Australian time.** Late entries are not accepted.
+- **Finale:** teams announced 1 Dec; finale on 3 Dec at Level 2, 242 Exhibition St, Melbourne.
+- **Featured APIs:** Loss of Connectivity, Location Verification (Beta), Location Retrieval (Beta), Network Availability. Mocks are allowed, but working use of the provided APIs is "viewed more favourably".
+- **Required:** register on Brightidea; a Google Drive link with the material; a description of the APIs used; an elevator pitch; whether you can attend the finale.
+- **Expected deliverables:** working prototype; demo video or live demo; architecture diagram; how the APIs and signals drive behaviour; use case, outcomes and impact.
+- **Location Retrieval is deliberately not used** because of the "yes/no, never maps" privacy principle. Say so in the submission.
+- **Status as of 28 Nov:** the app is done. The written material, architecture diagram, demo video and Brightidea submission are not started.
 
 ## Git and workflow
 
-- Branch `feat/rollcall-mvp`, pushed to GitHub. Commits:
+- Branch `feat/rollcall-mvp`, pushed to GitHub, and `main` fast-forwarded to match. Commits:
   - `a0b3e50` first commit
   - `6dd628a` MVP
   - `ec4a7b1` monochrome UI
   - `17fb8b1` revert of the monochrome UI
+  - `684ba02` CONTEXT.md
+  - `402e71d` Telstra sandbox Location Verification and OAuth, dashboard live check
+  - `466cdc4` Network Availability and Loss of Connectivity in the real formats; mock-mode token fix
+  - `081564b` live check calls all three featured APIs
 - Standing rule: commit and push to the feature branch after each major feature.
 - Ask before merging to `main` or force-pushing.
